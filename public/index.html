@@ -1,0 +1,1028 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="auto">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Loto Auto</title>
+<meta name="theme-color" content="#0071e3">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Loto Auto">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+  :root{
+    --bg:#f5f5f7; --card:#fff; --sheet:#fff; --ink:#1d1d1f; --muted:#86868b; --line:#e5e5ea; --field:#fff;
+    --chip:#f2f2f7; --chip-hover:#e5e5ea; --cell:#f5f5f7; --glass:rgba(255,255,255,.72); --seg:#e9e9ee; --thumb:#fff;
+    --blue:#0071e3; --blue-soft:#e8f1fd; --green:#34c759; --green-dark:#248a3d; --green-soft:#e3f8e8;
+    --yellow:#ffcc00; --orange:#ff9500; --red:#ff3b30;
+    --shadow:0 1px 2px rgba(0,0,0,.04),0 8px 28px rgba(0,0,0,.06);
+    --spring:cubic-bezier(.34,1.56,.64,1); --ease:cubic-bezier(.25,.1,.25,1); --out:cubic-bezier(.16,1,.3,1);
+    color-scheme:light;
+  }
+  :root[data-theme=dark]{
+    --bg:#000; --card:#1c1c1e; --sheet:#1c1c1e; --ink:#f5f5f7; --muted:#98989d; --line:#38383a; --field:#2c2c2e;
+    --chip:#2c2c2e; --chip-hover:#3a3a3c; --cell:#2c2c2e; --glass:rgba(22,22,24,.72); --seg:#2c2c2e; --thumb:#636366;
+    --blue:#0a84ff; --blue-soft:rgba(10,132,255,.18); --green:#30d158; --green-dark:#30d158; --green-soft:rgba(48,209,88,.2);
+    --yellow:#ffd60a; --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 28px rgba(0,0,0,.35); color-scheme:dark;
+  }
+  @media (prefers-color-scheme:dark){:root[data-theme=auto]{
+    --bg:#000; --card:#1c1c1e; --sheet:#1c1c1e; --ink:#f5f5f7; --muted:#98989d; --line:#38383a; --field:#2c2c2e;
+    --chip:#2c2c2e; --chip-hover:#3a3a3c; --cell:#2c2c2e; --glass:rgba(22,22,24,.72); --seg:#2c2c2e; --thumb:#636366;
+    --blue:#0a84ff; --blue-soft:rgba(10,132,255,.18); --green:#30d158; --green-dark:#30d158; --green-soft:rgba(48,209,88,.2);
+    --yellow:#ffd60a; --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 28px rgba(0,0,0,.35); color-scheme:dark;
+  }}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{margin:0;display:flex;flex-direction:column;height:100dvh;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Segoe UI Variable","Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased;letter-spacing:-.01em;transition:background .4s,color .4s;touch-action:manipulation}
+  button{font:inherit;cursor:pointer;border:0;background:var(--card);color:var(--ink);border-radius:980px;padding:9px 18px;box-shadow:inset 0 0 0 1px var(--line);transition:transform .25s var(--spring),background .2s,box-shadow .2s,color .2s;user-select:none}
+  button:active{transform:scale(.93)}
+  button.primary{background:var(--blue);color:#fff;box-shadow:none}
+  button.danger{color:var(--red)}
+  button.icon{width:42px;height:42px;padding:0;display:grid;place-items:center;font-size:18px}
+  input[type=text],input[type=url],input[type=number]{font:inherit;padding:9px 12px;border:0;border-radius:12px;background:var(--field);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line);outline:none;transition:box-shadow .2s}
+  input:focus{box-shadow:inset 0 0 0 2px var(--blue)}
+
+  /* ---------- écran de chargement ---------- */
+  #splash{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity .6s var(--ease),transform .6s var(--ease)}
+  #splash.hide{opacity:0;transform:scale(1.06);pointer-events:none}
+  #splash h2{margin:0;font-size:30px;letter-spacing:-.03em;animation:fadeUp .8s var(--out) .15s both}
+  .logo-ball{width:96px;height:96px;border-radius:50%;background:radial-gradient(circle at 30% 28%,#6db6ff,#0071e3 58%,#00408a);display:grid;place-items:center;color:#fff;font-size:40px;font-weight:800;box-shadow:0 18px 40px rgba(0,113,227,.4);animation:roll 1.1s var(--spring) both}
+  .logo-ball span{width:58px;height:58px;border-radius:50%;background:#fff;color:#0071e3;display:grid;place-items:center;font-size:28px}
+  @keyframes roll{from{transform:translateX(-120px) rotate(-300deg) scale(.6);opacity:0}}
+  .bar{width:180px;height:4px;border-radius:99px;background:var(--line);overflow:hidden}
+  .bar i{display:block;height:100%;width:40%;border-radius:99px;background:var(--blue);animation:load 1.1s var(--ease) infinite}
+  @keyframes load{0%{transform:translateX(-100%)}100%{transform:translateX(260%)}}
+  #loader{position:fixed;inset:0;z-index:90;background:color-mix(in srgb,var(--bg) 70%,transparent);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;animation:fadeIn .3s}
+  #loader.show{display:flex}
+  #loader p{margin:0;color:var(--muted);font-size:15px}
+  #loader .logo-ball{animation:spinBall 1.4s linear infinite}
+  @keyframes spinBall{to{transform:rotate(360deg)}}
+  .pbar{width:240px;height:6px;border-radius:99px;background:var(--line);overflow:hidden}
+  .pbar i{display:block;height:100%;width:0;background:var(--blue);border-radius:99px;transition:width .4s var(--out)}
+
+  /* ---------- en-tête ---------- */
+  header{flex:none;z-index:10;display:flex;align-items:center;gap:22px;padding:10px 20px;padding-top:max(10px,env(safe-area-inset-top));background:var(--glass);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-bottom:1px solid var(--line)}
+  header h1{font-size:20px;font-weight:700;margin:0;letter-spacing:-.02em;display:flex;align-items:center;gap:10px;white-space:nowrap}
+  header h1 .mini{width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 30% 28%,#6db6ff,#0071e3 60%);box-shadow:0 3px 8px rgba(0,113,227,.35)}
+  .stat{display:flex;flex-direction:column;font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+  .stat b{font-size:19px;color:var(--ink);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+  .stat.win b{color:var(--green-dark)}
+  .last{margin-left:auto;display:flex;align-items:center;gap:10px}
+  .history{display:flex;gap:6px}
+  .history span{width:30px;height:30px;border-radius:50%;background:var(--card);box-shadow:var(--shadow);display:grid;place-items:center;font-size:12px;font-weight:600;color:var(--muted);animation:slideIn .5s var(--out)}
+  .ball{width:54px;height:54px;border-radius:50%;background:radial-gradient(circle at 30% 28%,#4da3ff,var(--blue) 60%,#0050a8);color:#fff;display:grid;place-items:center;font-size:25px;font-weight:700;box-shadow:0 6px 18px rgba(0,113,227,.35)}
+  .ball.bump{animation:ballIn .6s var(--spring)}
+  .hbtns{display:flex;gap:8px}
+  @keyframes ballIn{0%{transform:scale(.3) rotate(-90deg);opacity:0}}
+  @keyframes slideIn{from{transform:translateX(20px);opacity:0}}
+  @keyframes fadeIn{from{opacity:0}} @keyframes fadeOut{to{opacity:0}}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(18px) scale(.97)}}
+  @keyframes pop{0%{transform:scale(1)}35%{transform:scale(1.28)}100%{transform:scale(1)}}
+
+  /* ---------- mise en page (tablette paysage) ---------- */
+  main{flex:1;min-height:0;display:grid;grid-template-columns:clamp(330px,38vw,520px) 1fr;gap:18px;padding:16px 20px 0}
+  .pane{min-height:0;overflow:auto;padding-bottom:calc(90px + env(safe-area-inset-bottom));scrollbar-width:thin}
+  @media (orientation:portrait) and (max-width:900px){
+    body{height:auto;overflow:auto} main{grid-template-columns:1fr} .pane{overflow:visible;padding-bottom:20px}
+    header{position:sticky;top:0} .history{display:none}
+  }
+  @media (max-width:700px){.stat:not(.win){display:none}}
+  .panel{background:var(--card);border-radius:22px;padding:16px;box-shadow:var(--shadow);transition:background .4s}
+
+  /* contrôle segmenté */
+  .seg{position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--seg);border-radius:11px;padding:2px}
+  .seg::before{content:"";position:absolute;top:2px;bottom:2px;left:2px;width:calc((100% - 4px)/var(--n,2));border-radius:9px;background:var(--thumb);box-shadow:0 2px 6px rgba(0,0,0,.12);transform:translateX(calc(var(--i,0)*100%));transition:transform .45s var(--spring)}
+  .seg button{position:relative;background:transparent;box-shadow:none;border-radius:9px;padding:8px 10px;font-size:14px;font-weight:500;color:var(--muted)}
+  .seg button:active{transform:scale(.96)}
+  .seg button.on{font-weight:600;color:var(--ink)}
+
+  /* tableau des numéros */
+  .board{display:grid;grid-template-columns:26px repeat(10,1fr);gap:5px;margin-top:14px;user-select:none}
+  .board .dz{font-size:11px;color:var(--muted);display:grid;place-items:center;font-variant-numeric:tabular-nums}
+  .board button{padding:0;aspect-ratio:1;border-radius:50%;font-weight:600;font-size:clamp(13px,1.3vw,17px);background:var(--chip);box-shadow:none;font-variant-numeric:tabular-nums;transition:transform .3s var(--spring),background .3s,color .3s}
+  .board button.none{opacity:.35}
+  .board button.on{background:var(--blue);color:#fff;box-shadow:0 3px 10px rgba(0,113,227,.35);opacity:1}
+  .board button.pop{animation:pop .55s var(--spring)}
+  .board button.lastone{box-shadow:0 0 0 3px var(--card),0 0 0 5px var(--yellow)}
+  #quick{width:84px;font-size:17px;font-weight:600;text-align:center}
+  .actions{display:flex;gap:8px;margin-top:14px}
+  .actions button{flex:1}
+
+  /* cartons */
+  .toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+  .toolbar .seg{min-width:180px}
+  .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:14px}
+  .card{background:var(--card);border-radius:20px;padding:12px 14px 14px;box-shadow:var(--shadow);cursor:pointer;transition:transform .35s var(--spring),box-shadow .35s,background .4s}
+  .card:active{transform:scale(.98)}
+  .card.enter{animation:fadeUp .6s var(--out) both;animation-delay:calc(var(--i)*35ms)}
+  .card.win{box-shadow:0 0 0 2.5px var(--green),0 10px 30px rgba(52,199,89,.25)}
+  .card.one{box-shadow:0 0 0 2px var(--orange),var(--shadow)}
+  .card.flash{animation:flash 1.2s var(--ease)}
+  @keyframes flash{30%{transform:scale(1.03);box-shadow:0 0 0 4px var(--yellow)}}
+  .chead{display:flex;align-items:center;gap:8px;margin-bottom:10px;min-height:24px}
+  .chead .name{font-weight:650;font-size:15px}
+  .badge{font-size:11px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--green);color:#fff;letter-spacing:.02em;animation:pop .5s var(--spring)}
+  .need{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums;margin-left:auto}
+  .need.hot{color:var(--orange);font-weight:700}
+  .grid{display:grid;grid-template-columns:repeat(9,1fr);gap:3px}
+  .grid div{height:34px;display:grid;place-items:center;font-weight:600;font-size:15px;border-radius:8px;background:var(--cell);font-variant-numeric:tabular-nums;transition:background .35s,color .35s}
+  .grid div.empty{background:transparent;box-shadow:inset 0 0 0 1px var(--line)}
+  .grid div.hit{background:var(--yellow);color:#3d3000}
+  .grid div.full{background:var(--green-soft)}
+  .grid div.full.hit{background:var(--green);color:#fff}
+  .grid div.pop{animation:pop .55s var(--spring)}
+  .warn{font-size:12px;color:var(--orange);margin-top:8px}
+  .welcome{grid-column:1/-1;text-align:center;padding:60px 24px;border-radius:26px;background:var(--card);box-shadow:var(--shadow);cursor:pointer;border:2px dashed var(--line);transition:all .3s var(--out)}
+  .welcome:hover,.welcome.over{border-color:var(--blue);background:var(--blue-soft)}
+  .welcome .big{font-size:54px;display:block;margin-bottom:10px;animation:float 3s ease-in-out infinite}
+  @keyframes float{50%{transform:translateY(-8px)}}
+  .welcome h2{margin:0 0 6px;letter-spacing:-.02em}
+  .welcome p{margin:0 0 18px;color:var(--muted)}
+  .steps{display:flex;justify-content:center;gap:26px;margin-top:26px;color:var(--muted);font-size:13px;flex-wrap:wrap}
+  .steps b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--blue);color:#fff;font-size:12px;margin-right:6px}
+
+  /* extrait du PDF */
+  .crop{position:relative;overflow:hidden;border-radius:10px;background:#fff;box-shadow:inset 0 0 0 1px var(--line)}
+  .crop img{position:absolute;max-width:none;pointer-events:none;user-select:none}
+  .mk{position:absolute;transform:translate(-50%,-50%);border-radius:30%;background:rgba(255,204,0,.55);mix-blend-mode:multiply;opacity:0;transition:opacity .3s,background .3s}
+  .mk.on{opacity:1}
+  .mk.full{background:rgba(52,199,89,.55)}
+  .mk.pop{animation:mkPop .6s var(--spring)}
+  @keyframes mkPop{0%{transform:translate(-50%,-50%) scale(2.2);opacity:0}}
+
+  /* feuilles */
+  .sheet-bg{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.3);backdrop-filter:blur(14px) saturate(140%);-webkit-backdrop-filter:blur(14px) saturate(140%);display:flex;align-items:center;justify-content:center;padding:20px;animation:fadeIn .3s var(--ease)}
+  .sheet-bg.closing{animation:fadeOut .25s var(--ease) forwards}
+  .sheet{background:var(--sheet);border-radius:26px;box-shadow:0 30px 80px rgba(0,0,0,.35);max-height:calc(100dvh - 40px);display:flex;flex-direction:column;overflow:hidden;animation:sheetIn .55s var(--spring)}
+  .sheet-bg.closing .sheet{animation:sheetOut .25s var(--ease) forwards}
+  @keyframes sheetIn{from{opacity:0;transform:translateY(40px) scale(.94)}}
+  @keyframes sheetOut{to{opacity:0;transform:translateY(20px) scale(.96)}}
+  .sheet-head{padding:16px 22px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .sheet-head h2{margin:0;font-size:19px;letter-spacing:-.02em}
+  .sheet-body{padding:18px 22px;overflow:auto}
+  .sheet-foot{padding:14px 22px;border-top:1px solid var(--line);display:flex;gap:10px;justify-content:flex-end;align-items:center;flex-wrap:wrap}
+  .hint{font-size:12.5px;color:var(--muted)}
+
+  /* vérification / sélection */
+  .vsum{font-size:13px;color:var(--muted)} .vsum b{color:var(--ink)} .vsum .bad{color:var(--orange);font-weight:600}
+  .vpage{position:relative;margin:0 auto 22px;width:min(100%,980px);container-type:inline-size;border-radius:6px;overflow:hidden;box-shadow:0 0 0 1px var(--line),var(--shadow);background:#fff}
+  .vpage img{display:block;width:100%}
+  .vpage .scan{position:absolute;left:0;right:0;height:90px;top:-90px;background:linear-gradient(to bottom,transparent,rgba(0,113,227,.2),transparent);animation:scan 1.4s var(--ease) .1s forwards;pointer-events:none}
+  @keyframes scan{to{top:100%}}
+  .vcard{position:absolute;border:2.5px solid var(--green);border-radius:9px;cursor:pointer;transition:background .25s,border-color .25s,transform .3s var(--spring);animation:fadeIn .4s both;animation-delay:calc(var(--i)*50ms + .3s)}
+  .vcard:active{transform:scale(.98)}
+  .vcard.bad{border-color:var(--orange)}
+  .vcard.off{border:2.5px dashed #aeaeb2;background:rgba(120,120,128,.45)}
+  .vcard.off .vnum{opacity:0}
+  .vtag{position:absolute;left:4px;bottom:3px;display:flex;align-items:center;gap:6px;background:var(--green);color:#fff;font-size:max(11px,1.35cqw);font-weight:700;padding:3px 4px 3px 9px;border-radius:99px;white-space:nowrap;z-index:2}
+  .vcard.bad .vtag{background:var(--orange)}
+  .vcard.off .vtag{background:#8e8e93}
+  .vtag .ed{background:rgba(255,255,255,.25);border-radius:99px;padding:0 8px}
+  .vnum{position:absolute;transform:translate(-50%,-50%);border:2px solid rgba(52,199,89,.9);border-radius:6px;pointer-events:none;transition:opacity .25s;animation:chip .5s var(--spring) both;animation-delay:calc(var(--i)*6ms + .3s)}
+  .vnum b{position:absolute;left:50%;bottom:calc(100% + 1px);transform:translateX(-50%);background:#248a3d;color:#fff;border-radius:99px;padding:0 .35em;line-height:1.25;font-weight:700;white-space:nowrap}
+  @keyframes chip{from{opacity:0;transform:translate(-50%,-50%) scale(1.8)}}
+  .hideNums .vnum{display:none}
+
+  /* interrupteur */
+  .switch{display:flex;align-items:center;gap:10px;font-size:14px;cursor:pointer;user-select:none}
+  .switch input{display:none}
+  .switch span{flex:none;width:48px;height:28px;border-radius:99px;background:var(--seg);position:relative;transition:background .3s}
+  .switch span::after{content:"";position:absolute;left:2px;top:2px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.25);transition:transform .35s var(--spring)}
+  .switch input:checked+span{background:var(--green)}
+  .switch input:checked+span::after{transform:translateX(20px)}
+
+  /* réglages */
+  .set h4{margin:18px 0 8px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+  .set h4:first-child{margin-top:0}
+  .set .box{background:var(--bg);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:12px}
+  .set .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+
+  /* gagnants */
+  .winhead{text-align:center;padding:26px 22px 6px}
+  .winhead .big{font-size:46px;font-weight:800;letter-spacing:-.03em;background:linear-gradient(135deg,#34c759,#0a84ff);-webkit-background-clip:text;background-clip:text;color:transparent;animation:pop .7s var(--spring)}
+  .winhead p{margin:4px 0 0;color:var(--muted)}
+  .wincard{margin-bottom:22px;animation:fadeUp .6s var(--out) both;animation-delay:calc(var(--i)*120ms + .2s)}
+  .wincard h3{margin:0 0 8px;font-size:16px;display:flex;gap:8px;align-items:center}
+  .detail .grid{margin-top:12px}
+
+  /* HUD + toasts */
+  #hud{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,160%);z-index:40;display:flex;align-items:center;gap:14px;padding:10px 10px 10px 20px;border-radius:99px;background:rgba(29,29,31,.85);color:#fff;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);box-shadow:0 10px 40px rgba(0,0,0,.3);transition:transform .5s var(--spring);font-size:15px;white-space:nowrap}
+  #hud.show{transform:translate(-50%,0)}
+  #hud b{font-size:19px}
+  #hud button{background:rgba(255,255,255,.18);color:#fff;box-shadow:none;padding:8px 16px;font-weight:600}
+  #toasts{position:fixed;right:20px;top:86px;display:flex;flex-direction:column;gap:8px;z-index:35}
+  .toast{background:var(--glass);color:var(--ink);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);padding:12px 18px;border-radius:14px;font-weight:600;box-shadow:0 8px 30px rgba(0,0,0,.18);animation:toastIn .5s var(--spring);display:flex;gap:10px;align-items:center}
+  .toast.out{animation:toastOut .3s var(--ease) forwards}
+  .toast .dot{width:10px;height:10px;border-radius:50%;background:var(--green)}
+  @keyframes toastIn{from{opacity:0;transform:translateX(60px) scale(.9)}}
+  @keyframes toastOut{to{opacity:0;transform:translateX(60px)}}
+  #confetti{position:fixed;inset:0;pointer-events:none;z-index:50}
+
+  dialog{border:0;border-radius:24px;padding:22px;width:min(460px,92vw);background:var(--sheet);color:var(--ink);box-shadow:0 30px 80px rgba(0,0,0,.35)}
+  dialog[open]{animation:sheetIn .5s var(--spring)}
+  dialog::backdrop{background:rgba(0,0,0,.3);backdrop-filter:blur(8px)}
+  dialog textarea{width:100%;height:110px;font:17px ui-monospace,"SF Mono",Consolas,monospace;padding:10px;border:0;border-radius:12px;background:var(--field);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line);outline:none}
+  dialog h3{margin:0 0 12px}
+  @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+  /* ---------- micro : numéro entendu ---------- */
+  .board button.heard{background:var(--orange);color:#fff;opacity:1;z-index:2;animation:heard 1.1s ease-in-out infinite}
+  .board button.heard.on{background:var(--orange)}
+  @keyframes heard{0%,100%{transform:scale(1);box-shadow:0 0 0 0 rgba(255,149,0,.75)}50%{transform:scale(1.22);box-shadow:0 0 0 12px rgba(255,149,0,0)}}
+  #micBtn.live{background:var(--red);color:#fff;box-shadow:0 0 0 0 rgba(255,59,48,.6);animation:micPulse 1.6s infinite}
+  @keyframes micPulse{70%{box-shadow:0 0 0 10px rgba(255,59,48,0)}}
+  #hud.mic{background:rgba(255,149,0,.95)}
+  #hud.mic button{background:#fff;color:#b45f00}
+
+  /* ---------- récap ---------- */
+  .rgame{background:var(--bg);border-radius:16px;padding:14px 16px;margin-bottom:12px;animation:fadeUp .5s var(--out) both;animation-delay:calc(var(--i)*70ms)}
+  .rgame h3{margin:0 0 6px;font-size:16px;display:flex;gap:8px;align-items:center}
+  .rgame ul{margin:6px 0 0;padding-left:18px}
+  .rgame .draw{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.6}
+  .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+  .kpis div{background:var(--bg);border-radius:16px;padding:12px 14px;font-size:12px;color:var(--muted)}
+  .kpis b{display:block;font-size:24px;color:var(--ink);letter-spacing:-.02em}
+  .note{font-size:12.5px;padding:10px 12px;border-radius:12px;background:rgba(255,149,0,.14);color:var(--ink)}
+
+  /* ---------- économie d'énergie : pas de flou ni d'animation ---------- */
+  html.eco *,html.eco *::before,html.eco *::after{animation:none!important;transition:none!important}
+  html.eco header,html.eco .sheet-bg,html.eco #hud,html.eco .toast,html.eco #loader{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+  html.eco header{background:var(--card)}
+  html.eco .toast{background:var(--card)}
+  html.eco .sheet-bg{background:rgba(0,0,0,.55)}
+</style>
+</head>
+<body>
+<div id="splash"><div class="logo-ball"><span>90</span></div><h2>Loto Auto</h2><div class="bar"><i></i></div></div>
+<div id="loader"><div class="logo-ball"><span>90</span></div><p id="loaderMsg">Lecture…</p><div class="pbar"><i id="loaderBar"></i></div></div>
+
+<header>
+  <h1><span class="mini"></span>Loto Auto</h1>
+  <div class="stat"><b id="nCards">0</b>cartons</div>
+  <div class="stat"><b id="nDrawn">0</b>tirés</div>
+  <div class="stat win"><b id="nWin">0</b>gagnants</div>
+  <div class="last"><div class="history" id="history"></div><div class="ball" id="lastBall">–</div></div>
+  <div class="hbtns">
+    <button class="icon" id="micBtn" title="Écoute au micro">🎤</button>
+    <button class="icon" id="importBtn" title="Importer un PDF">📄</button>
+    <button class="icon" id="themeBtn" title="Mode sombre">🌙</button>
+    <button class="icon" id="settingsBtn" title="Réglages">⚙️</button>
+  </div>
+  <input type="file" id="file" accept="application/pdf,image/*" hidden>
+</header>
+
+<main>
+  <section class="pane">
+    <div class="panel">
+      <div style="display:flex;gap:8px">
+        <div class="seg" id="targetSeg" style="flex:1"><button data-v="1">Quine</button><button data-v="2">Double</button><button data-v="3">Carton plein</button></div>
+        <input type="number" id="quick" min="0" max="99" inputmode="numeric" placeholder="N°" title="Tapez un numéro puis Entrée">
+      </div>
+      <div class="board" id="board"></div>
+      <div class="actions">
+        <button id="undo">↶ Annuler</button>
+        <button id="newGame">＋ Partie</button>
+        <button id="recapBtn">🏁 Récap</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="pane">
+    <div class="toolbar" id="toolbar">
+      <div class="seg" id="viewSeg"><button data-v="grid">Grille</button><button data-v="pdf">PDF</button></div>
+      <div class="seg" id="sortSeg"><button data-v="order">Ordre</button><button data-v="close">Plus proches</button></div>
+      <label class="switch"><input type="checkbox" id="onlyWin"><span></span>Gagnants seulement</label>
+    </div>
+    <div class="cards" id="cards"></div>
+  </section>
+</main>
+
+<div id="hud"><span id="hudText"></span><button id="hudBtn">Annuler</button></div>
+<div id="toasts"></div>
+<canvas id="confetti"></canvas>
+
+<dialog id="dlg">
+  <form method="dialog">
+    <h3 id="dlgTitle">Carton</h3>
+    <p><input type="text" id="dlgName" placeholder="Nom" style="width:100%"></p>
+    <textarea id="dlgRows" placeholder="11 21 46 54 76&#10;1 22 33 62 81&#10;4 34 57 66 84"></textarea>
+    <p class="hint">Une ligne par rangée, numéros séparés par des espaces.</p>
+    <div style="display:flex;gap:8px;justify-content:flex-end">
+      <button value="cancel">Annuler</button>
+      <button value="ok" class="primary">Enregistrer</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+/* ======================================================================
+   Loto Auto — appli tablette.
+   Le travail lourd (lecture du PDF, création des PDF, envoi Discord,
+   stockage de la planche) est fait par le serveur Render.
+   Ici : uniquement l'affichage et le cochage des numéros.
+   ====================================================================== */
+const COL = n => n >= 90 ? 8 : (n < 10 ? 0 : Math.floor(n / 10));
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+const LEVELS = ['', 'QUINE', 'DOUBLE QUINE', 'CARTON PLEIN'];
+const uid = () => Math.random().toString(36).slice(2, 10);
+const KEY = 'lotoauto-v3', PKEY = 'lotoauto-planche', SENT = 'lotoauto-sent';
+const ON_SERVER = location.protocol.startsWith('http');
+
+/* état de CET appareil (numéros tirés, réglages, historique de la soirée) */
+let state = { drawn: [], target: 1, sort: 'order', view: 'grid', onlyWin: false, theme: 'auto', eco: false, awake: true, discordAuto: true, gameAt: 0, games: [] };
+try { Object.assign(state, JSON.parse(localStorage.getItem(KEY)) || {}); } catch {}
+const save = () => localStorage.setItem(KEY, JSON.stringify(state));
+const drawnSet = () => new Set(state.drawn);
+
+/* planche partagée par tous les appareils (copie locale pour le hors-ligne) */
+let planche = { version: 0, cards: [], pages: [], storage: 'disk', discord: false };
+try { Object.assign(planche, JSON.parse(localStorage.getItem(PKEY)) || {}); } catch {}
+const cards = () => planche.cards;
+function setPlanche(p) { planche = p; localStorage.setItem(PKEY, JSON.stringify(p)); }
+const pageOf = id => { const p = planche.pages.find(p => p.id === id); return p && { url: `/api/pages/${p.id}.jpg`, w: p.w, h: p.h }; };
+
+/* ---------- Serveur ---------- */
+async function api(method, url, body, isFile) {
+  const slow = setTimeout(() => loading('Réveil du serveur… (jusqu’à 1 minute la première fois)'), 5000);
+  try {
+    const r = await fetch(url, { method, body: isFile ? body : body && JSON.stringify(body), headers: isFile ? { 'Content-Type': body.type || 'application/octet-stream' } : { 'Content-Type': 'application/json' } });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || 'Erreur serveur ' + r.status);
+    return j;
+  } finally { clearTimeout(slow); }
+}
+async function syncPlanche() {
+  if (!ON_SERVER) return;
+  try {
+    const r = await fetch('/api/planche', { cache: 'no-store' });
+    const p = await r.json();
+    if (p.version !== planche.version || p.discord !== planche.discord) { setPlanche(p); render(null, true); }
+    else setPlanche(p);
+  } catch {}
+}
+async function saveCards(list) {
+  const p = await api('PUT', '/api/cards', { cards: list });
+  setPlanche(p); render();
+}
+
+/* ---------- Thème + économie d'énergie ---------- */
+const isDark = () => state.theme === 'dark' || (state.theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+function applyTheme() {
+  document.documentElement.dataset.theme = state.theme;
+  document.documentElement.classList.toggle('eco', !!state.eco);
+  $('themeBtn').textContent = isDark() ? '☀️' : '🌙';
+  document.querySelector('meta[name=theme-color]').content = isDark() ? '#000000' : '#f5f5f7';
+}
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
+$('themeBtn').onclick = () => { state.theme = isDark() ? 'light' : 'dark'; save(); applyTheme(); };
+if (navigator.getBattery) navigator.getBattery().then(b => {
+  const check = () => { if (b.level <= .2 && !b.charging && !state.eco) { state.eco = true; save(); applyTheme(); toast('Batterie faible : mode économie activé'); } };
+  b.addEventListener('levelchange', check); b.addEventListener('chargingchange', check); check();
+}).catch(() => {});
+
+/* ---------- Chargement ---------- */
+function loading(msg, frac) {
+  if (msg == null) return $('loader').classList.remove('show');
+  $('loader').classList.add('show');
+  $('loaderMsg').textContent = msg;
+  if (frac != null) $('loaderBar').style.width = Math.round(frac * 100) + '%';
+}
+
+/* ---------- Import (lu par le serveur) ---------- */
+let pending = null;
+async function importFile(file) {
+  if (!file) return;
+  if (!ON_SERVER) return toast('L’import se fait depuis le site en ligne (Render)', true);
+  try {
+    loading('Envoi du fichier…', .15);
+    const t = setTimeout(() => loading('Lecture des cartons…', .6), 600);
+    const out = await api('POST', '/api/read', file, true);
+    clearTimeout(t);
+    loading('Terminé ✓', 1);
+    await new Promise(r => setTimeout(r, 300));
+    loading(null);
+    if (!out.cards.length) return toast('Aucun carton trouvé dans ce fichier', true);
+    out.cards.forEach((c, i) => { c.sel = true; c.name = c.name || 'Carton ' + (cards().length + i + 1); });
+    out.pages.forEach(p => p.url = `/api/tmp/${p.id}.jpg`);
+    pending = out;
+    openVerify();
+  } catch (e) { loading(null); toast(e.message, true); }
+}
+const pickFile = () => $('file').click();
+$('importBtn').onclick = pickFile;
+$('file').onchange = e => { importFile(e.target.files[0]); e.target.value = ''; };
+document.addEventListener('dragover', e => { e.preventDefault(); document.querySelector('.welcome')?.classList.add('over'); });
+document.addEventListener('dragleave', () => document.querySelector('.welcome')?.classList.remove('over'));
+document.addEventListener('drop', e => { e.preventDefault(); document.querySelector('.welcome')?.classList.remove('over'); if (e.dataTransfer.files.length) importFile(e.dataTransfer.files[0]); });
+
+/* ---------- Feuilles modales ---------- */
+function openSheet(html, { width = 1100, onClose } = {}) {
+  const bg = document.createElement('div');
+  bg.className = 'sheet-bg';
+  bg.innerHTML = `<div class="sheet" style="width:min(${width}px,100%)">${html}</div>`;
+  const onKey = e => { if (e.key === 'Escape' && !$('dlg').open) close(); };
+  const close = () => { if (bg.classList.contains('closing')) return; bg.classList.add('closing'); setTimeout(() => bg.remove(), state.eco ? 0 : 260); document.removeEventListener('keydown', onKey); onClose && onClose(); };
+  bg.addEventListener('mousedown', e => { if (e.target === bg) close(); });
+  document.addEventListener('keydown', onKey);
+  document.body.appendChild(bg);
+  bg.close = close;
+  bg.addEventListener('click', e => { if (e.target.closest('[data-x]')) close(); });
+  return bg;
+}
+
+/* ---------- Choix des cartons + vérification sur le PDF ---------- */
+const isOk = c => c.rows.length === 3 && c.rows.flat().length === 15;
+function verifyPagesHTML(pages, list, selecting) {
+  return pages.map(pg => {
+    const cs = list.map((c, idx) => ({ c, idx })).filter(x => x.c.page === pg.id && x.c.box);
+    if (!cs.length) return '';
+    let i = 0;
+    return `<div class="vpage" style="aspect-ratio:${pg.w}/${pg.h}"><img src="${pg.url}" alt=""><div class="scan"></div>` +
+      cs.map(({ c, idx }, ci) => {
+        const [x0, y0, x1, y1] = c.box, bw = x1 - x0, bh = y1 - y0, keep = new Set(c.rows.flat());
+        const off = selecting && !c.sel;
+        return `<div class="vcard ${isOk(c) ? '' : 'bad'} ${off ? 'off' : ''}" data-idx="${idx}" style="--i:${ci};left:${x0 / pg.w * 100}%;top:${y0 / pg.h * 100}%;width:${bw / pg.w * 100}%;height:${bh / pg.h * 100}%">` +
+          (c.pts || []).filter(p => keep.has(p.n)).map(p => `<span class="vnum" style="--i:${i++};left:${(p.x - x0) / bw * 100}%;top:${(p.y - y0) / bh * 100}%;width:${(p.w + p.h * .3) / bw * 100}%;height:${p.h * .82 / bh * 100}%"><b style="font-size:${p.h * .4 / pg.w * 100}cqw">${p.n}</b></span>`).join('') +
+          `<span class="vtag">${off ? '○' : '✓'} ${esc(c.name)} · ${c.rows.flat().length}${isOk(c) ? '' : ' ⚠'}<span class="ed" data-edit="${idx}">✎</span></span></div>`;
+      }).join('') + '</div>';
+  }).join('');
+}
+
+function openVerify(review) {
+  const src = review ? { pages: planche.pages.map(p => ({ ...p, url: `/api/pages/${p.id}.jpg` })), cards: cards().map(c => ({ ...c })) } : pending;
+  const selecting = !review;
+  const sheet = openSheet(`
+    <div class="sheet-head">
+      <h2>${review ? 'Lecture du PDF' : 'Choisissez vos cartons'}</h2>
+      <span class="vsum" id="vsum"></span>
+      <span style="margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        ${selecting ? '<button data-act="all">Tout</button><button data-act="none">Aucun</button>' : ''}
+        <label class="switch"><input type="checkbox" id="vToggle" checked><span></span>Numéros lus</label>
+      </span>
+    </div>
+    <div class="sheet-body" id="vbody"></div>
+    <div class="sheet-foot">
+      <span class="hint" style="margin-right:auto">${selecting ? 'Touchez un carton pour le garder ou l’enlever. ✎ pour corriger. Les cartons choisis seront sur tous vos appareils.' : 'Les numéros lus sont écrits en vert au-dessus du PDF. ✎ pour corriger.'}</span>
+      ${review ? '<button class="primary" data-x>Fermer</button>' : '<button data-x>Annuler</button><button class="primary" data-act="ok" id="vOk">Importer</button>'}
+    </div>`, { onClose: () => { pending = null; } });
+
+  const paint = redraw => {
+    const chosen = src.cards.filter(c => !selecting || c.sel);
+    const bad = chosen.filter(c => !isOk(c)).length;
+    sheet.querySelector('#vsum').innerHTML = selecting
+      ? `<b>${chosen.length}</b> sur ${src.cards.length} cartons choisis` + (bad ? ` · <span class="bad">${bad} à vérifier</span>` : '')
+      : `<b>${src.cards.length}</b> cartons` + (bad ? ` · <span class="bad">${bad} à vérifier</span>` : ' · tout est complet ✓');
+    const ok = sheet.querySelector('#vOk');
+    if (ok) { ok.textContent = `Importer ${chosen.length} carton${chosen.length > 1 ? 's' : ''}`; ok.disabled = !chosen.length; ok.style.opacity = chosen.length ? 1 : .4; }
+    if (redraw !== false) sheet.querySelector('#vbody').innerHTML = verifyPagesHTML(src.pages, src.cards, selecting) || '<div class="hint">Aucune page enregistrée.</div>';
+  };
+  paint();
+  sheet.querySelector('#vToggle').onchange = e => sheet.querySelector('#vbody').classList.toggle('hideNums', !e.target.checked);
+  sheet.querySelector('#vbody').onclick = e => {
+    const ed = e.target.closest('[data-edit]');
+    if (ed) return openEdit(src.cards, +ed.dataset.edit, async () => { paint(); if (review) await saveCards(src.cards).catch(err => toast(err.message, true)); });
+    const v = e.target.closest('.vcard');
+    if (v && selecting) {
+      const c = src.cards[+v.dataset.idx]; c.sel = !c.sel;
+      v.classList.toggle('off', !c.sel);
+      v.querySelector('.vtag').firstChild.textContent = (c.sel ? '✓' : '○') + ' ' + c.name + ' · ' + c.rows.flat().length + (isOk(c) ? '' : ' ⚠');
+      paint(false);
+    }
+  };
+  sheet.querySelector('.sheet-head').onclick = e => {
+    const act = e.target.dataset.act;
+    if (act === 'all' || act === 'none') { src.cards.forEach(c => c.sel = act === 'all'); paint(); }
+  };
+  sheet.querySelector('.sheet-foot').onclick = async e => {
+    if (e.target.dataset.act !== 'ok') return;
+    const chosen = pending.cards.filter(c => c.sel).map(({ sel, ...c }) => c);
+    if (!chosen.length) return;
+    let mode = 'replace';
+    if (cards().length) mode = confirm('Remplacer la planche actuelle (sur tous les appareils) ?\n\nOK = remplacer · Annuler = ajouter à la suite') ? 'replace' : 'append';
+    try {
+      loading('Enregistrement de la planche…', .8);
+      const p = await api('POST', '/api/planche', { mode, cards: chosen });
+      loading(null);
+      setPlanche(p);
+      if (mode === 'replace') { archiveGame(); state.drawn = []; state.gameAt = 0; save(); }
+      sheet.close();
+      toast(`${chosen.length} carton${chosen.length > 1 ? 's' : ''} prêt${chosen.length > 1 ? 's' : ''} sur tous vos appareils ✓`);
+      render(null, true);
+    } catch (err) { loading(null); toast(err.message, true); }
+  };
+}
+
+/* ---------- Jeu ---------- */
+function cardStatus(card, D, target = state.target) {
+  const rows = card.rows.map(r => ({ total: r.length, marked: r.filter(n => D.has(n)).length }));
+  const lines = rows.filter(r => r.total && r.marked === r.total).length;
+  const rem = rows.map(r => r.total - r.marked).sort((a, b) => a - b);
+  return { rows, lines, need: rem.slice(0, target).reduce((a, b) => a + b, 0) };
+}
+
+function toggle(n) {
+  if (!Number.isInteger(n) || n < 0 || n > 99) return;
+  clearHeard(n);
+  const D0 = drawnSet(), before = cards().map(c => cardStatus(c, D0));
+  const was = D0.has(n);
+  if (was) state.drawn = state.drawn.filter(x => x !== n);
+  else { state.drawn.push(n); if (!state.gameAt) state.gameAt = Date.now(); }
+  save();
+  render(was ? null : n);
+  if (was) return hud(`<b>${n}</b> retiré`, () => toggle(n));
+
+  const D = drawnSet();
+  const hits = cards().filter(c => c.rows.flat().includes(n)).length;
+  hud(`<b>${n}</b> ${hits ? `coché sur ${hits} carton${hits > 1 ? 's' : ''}` : 'sur aucun carton'}`, () => toggle(n));
+  const winners = [];
+  cards().forEach((c, k) => {
+    const a = cardStatus(c, D);
+    if (a.need === 0 && before[k].need > 0) winners.push(c);
+    else if (a.lines > before[k].lines) toast(`${c.name} : ${LEVELS[a.lines]}`);
+    if (a.lines > before[k].lines) {
+      const el = document.querySelector(`.card[data-id="${c.id}"]`);
+      if (el) { el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }
+    }
+  });
+  if (winners.length) showWinners(winners);
+}
+
+let hudTimer, hudAction;
+function hud(html, action, label = 'Annuler', cls = '', ms = 3500) {
+  $('hudText').innerHTML = html; hudAction = action;
+  $('hudBtn').textContent = label;
+  $('hud').className = 'show ' + cls;
+  clearTimeout(hudTimer); hudTimer = setTimeout(() => $('hud').classList.remove('show'), ms);
+}
+$('hudBtn').onclick = () => { $('hud').classList.remove('show'); const a = hudAction; hudAction = null; a && a(); };
+
+function toast(msg, warn) {
+  const t = document.createElement('div');
+  t.className = 'toast'; t.innerHTML = `<span class="dot" ${warn ? 'style="background:var(--orange)"' : ''}></span>${esc(msg)}`;
+  $('toasts').appendChild(t);
+  setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 300); }, 4000);
+}
+
+function chime() {
+  try {
+    const a = new AudioContext();
+    [659, 784, 1047].forEach((f, i) => {
+      const o = a.createOscillator(), g = a.createGain(), t = a.currentTime + i * .12;
+      o.type = 'sine'; o.frequency.value = f; o.connect(g); g.connect(a.destination);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.18, t + .02); g.gain.exponentialRampToValueAtTime(.001, t + .6);
+      o.start(t); o.stop(t + .6);
+    });
+  } catch {}
+}
+
+function confetti() {
+  if (state.eco) return;
+  const cv = $('confetti'), ctx = cv.getContext('2d');
+  cv.width = innerWidth; cv.height = innerHeight;
+  const cols = ['#0071e3', '#34c759', '#ffcc00', '#ff3b30', '#af52de', '#ff9500'];
+  const P = Array.from({ length: 140 }, () => ({
+    x: innerWidth / 2 + (Math.random() - .5) * 200, y: innerHeight * .35,
+    vx: (Math.random() - .5) * 16, vy: -Math.random() * 15 - 5, r: Math.random() * 6 + 4,
+    a: Math.random() * 6, va: (Math.random() - .5) * .3, c: cols[Math.random() * cols.length | 0]
+  }));
+  const t0 = performance.now();
+  (function step(t) {
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    for (const p of P) {
+      p.vy += .45; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.a += p.va;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a); ctx.fillStyle = p.c;
+      ctx.globalAlpha = Math.max(0, 1 - (t - t0) / 3000); ctx.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2); ctx.restore();
+    }
+    if (t - t0 < 3000) requestAnimationFrame(step); else ctx.clearRect(0, 0, cv.width, cv.height);
+  })(t0);
+}
+
+/* ---------- Micro : le numéro entendu s'allume, vous touchez pour cocher ---------- */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const WORDS = { zero: 0, un: 1, une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6, sept: 7, huit: 8, neuf: 9, dix: 10, onze: 11, douze: 12, treize: 13, quatorze: 14, quinze: 15, seize: 16, vingt: 20, vingts: 20, trente: 30, quarante: 40, cinquante: 50, soixante: 60, septante: 70, huitante: 80, octante: 80, nonante: 90 };
+function numbersIn(text) {
+  const toks = text.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').split(/[^a-z0-9]+/).filter(Boolean);
+  const out = []; let cur = null, prev = null;
+  const flush = () => { if (cur != null) out.push(cur); cur = null; };
+  for (const w of toks) {
+    if (/^\d+$/.test(w)) { flush(); out.push(+w); prev = null; continue; }
+    if (w === 'et' && cur != null) continue;
+    if (w in WORDS) {
+      const v = WORDS[w];
+      if (v === 20 && cur === 4 && prev === 'quatre') cur = 80;           // quatre-vingt
+      else if (cur != null && cur >= 10 && cur % 10 === 0 && v < 20) cur += v; // vingt-deux, soixante-dix-sept, dix-huit
+      else { flush(); cur = v; }
+      prev = w;
+    } else { flush(); prev = null; }
+  }
+  flush();
+  return out;
+}
+const heard = new Map(); // numéro -> minuteur
+function clearHeard(n) {
+  if (!heard.has(n)) return;
+  clearTimeout(heard.get(n)); heard.delete(n);
+  document.querySelector(`#board button[data-n="${n}"]`)?.classList.remove('heard');
+}
+function onHeard(n) {
+  if (n < 1 || n > 90) return;
+  for (const k of [...heard.keys()].slice(0, -1)) clearHeard(k); // garde au plus 2 numéros allumés
+  clearHeard(n);
+  heard.set(n, setTimeout(() => clearHeard(n), 15000));
+  document.querySelector(`#board button[data-n="${n}"]`)?.classList.add('heard');
+  if (navigator.vibrate) navigator.vibrate(40);
+  const done = drawnSet().has(n);
+  hud(`🎤 J’ai entendu <b>${n}</b>${done ? ' (déjà coché)' : ''}`, done ? null : () => toggle(n), done ? 'OK' : 'Cocher', 'mic', 6000);
+}
+let rec = null, micOn = false;
+function updateMic() { $('micBtn').classList.toggle('live', micOn); $('micBtn').title = micOn ? 'Micro actif — toucher pour couper' : 'Écoute au micro'; }
+function startMic() {
+  if (!SR) return toast('La reconnaissance vocale n’est pas disponible sur ce navigateur (utilisez Chrome ou Safari)', true);
+  rec = new SR();
+  rec.lang = 'fr-FR'; rec.continuous = true; rec.interimResults = false; rec.maxAlternatives = 3;
+  rec.onresult = e => {
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      if (!e.results[i].isFinal) continue;
+      for (const alt of e.results[i]) {
+        const ns = numbersIn(alt.transcript).filter(n => n >= 1 && n <= 90);
+        if (ns.length) { onHeard(ns[ns.length - 1]); break; }
+      }
+    }
+  };
+  rec.onerror = e => {
+    if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { micOn = false; updateMic(); toast('Autorisez le micro pour ce site', true); }
+  };
+  rec.onend = () => { if (micOn) setTimeout(() => { try { rec.start(); } catch {} }, 300); };
+  micOn = true; updateMic();
+  try { rec.start(); toast('Micro activé : dites ou écoutez les numéros'); } catch {}
+}
+function stopMic() { micOn = false; updateMic(); try { rec && rec.stop(); } catch {} }
+$('micBtn').onclick = () => micOn ? stopMic() : startMic();
+
+/* ---------- Rendu d'un carton ---------- */
+function gridHTML(card, st, D, fresh) {
+  let cells = '';
+  card.rows.forEach((row, r) => {
+    const full = st.rows[r].total && st.rows[r].marked === st.rows[r].total;
+    for (let col = 0; col < 9; col++) {
+      const ns = row.filter(n => COL(n) === col);
+      const hit = ns.length && ns.every(n => D.has(n));
+      cells += `<div class="${ns.length ? '' : 'empty'} ${hit ? 'hit' : ''} ${full && ns.length ? 'full' : ''} ${ns.includes(fresh) ? 'pop' : ''}">${ns.join('/')}</div>`;
+    }
+  });
+  for (let r = card.rows.length; r < 3; r++) cells += '<div class="empty"></div>'.repeat(9);
+  return `<div class="grid">${cells}</div>`;
+}
+
+function cropHTML(card, st, D, fresh) {
+  const pg = pageOf(card.page);
+  if (!pg || !card.box) return '';
+  const [x0, y0, x1, y1] = card.box, bw = x1 - x0, bh = y1 - y0;
+  const fullNums = new Set(card.rows.filter((r, i) => st.rows[i].total && st.rows[i].marked === st.rows[i].total).flat());
+  const keep = new Set(card.rows.flat());
+  const marks = (card.pts || []).filter(p => keep.has(p.n)).map(p =>
+    `<span class="mk ${D.has(p.n) ? 'on' : ''} ${fullNums.has(p.n) ? 'full' : ''} ${p.n === fresh ? 'pop' : ''}" style="left:${(p.x - x0) / bw * 100}%;top:${(p.y - y0) / bh * 100}%;width:${(p.w + p.h * .35) / bw * 100}%;height:${p.h * .85 / bh * 100}%"></span>`).join('');
+  return `<div class="crop" style="aspect-ratio:${bw}/${bh}"><img src="${pg.url}" alt="" loading="lazy" style="width:${pg.w / bw * 100}%;left:${-x0 / bw * 100}%;top:${-y0 / bh * 100}%">${marks}</div>`;
+}
+
+function showWinners(list) {
+  const D = drawnSet();
+  chime(); confetti();
+  openSheet(`
+    <div class="winhead"><div class="big">${LEVELS[state.target]} !</div><p>${list.length > 1 ? list.length + ' cartons gagnants' : 'Carton gagnant'} · vérifiez sur l’extrait du PDF</p></div>
+    <div class="sheet-body">${list.map((c, i) => {
+      const st = cardStatus(c, D);
+      return `<div class="wincard" style="--i:${i}"><h3>${esc(c.name)} <span class="badge">${LEVELS[st.lines]}</span></h3>${cropHTML(c, st, D) || gridHTML(c, st, D)}</div>`;
+    }).join('')}</div>
+    <div class="sheet-foot"><button class="primary" data-x>Continuer</button></div>`, { width: 760 });
+}
+
+function waitingFor(card, D) {
+  return [...new Set(card.rows.flat().filter(n => !D.has(n)))].filter(n => { const D2 = new Set(D); D2.add(n); return cardStatus(card, D2).need === 0; });
+}
+
+function showDetail(k) {
+  const card = cards()[k], D = drawnSet(), st = cardStatus(card, D);
+  const w = st.need === 1 ? waitingFor(card, D) : [];
+  const sh = openSheet(`
+    <div class="sheet-head"><h2>${esc(card.name)}</h2>${st.lines ? `<span class="badge">${LEVELS[st.lines]}</span>` : ''}<span class="need ${st.need === 1 ? 'hot' : ''}">${st.need ? 'manque ' + st.need + (w.length ? ' : le ' + w.join(' ou le ') : '') : 'gagnant'}</span></div>
+    <div class="sheet-body detail">${cropHTML(card, st, D)}${gridHTML(card, st, D)}</div>
+    <div class="sheet-foot"><button class="danger" data-act="del" style="margin-right:auto">Supprimer</button><button data-act="edit">✎ Corriger</button><button class="primary" data-x>Fermer</button></div>`, { width: 760 });
+  sh.querySelector('.sheet-foot').addEventListener('click', async e => {
+    const a = e.target.dataset.act;
+    if (a === 'edit') { sh.close(); const list = cards().map(c => ({ ...c })); openEdit(list, k, () => saveCards(list).catch(err => toast(err.message, true))); }
+    if (a === 'del' && confirm('Supprimer ce carton (sur tous les appareils) ?')) { sh.close(); await saveCards(cards().filter((_, i) => i !== k)).catch(err => toast(err.message, true)); }
+  });
+}
+
+/* ---------- Discord (envoyé par le serveur) ---------- */
+const minCards = () => cards().map(({ id, name, rows }) => ({ id, name, rows }));
+const gameKey = () => JSON.stringify([state.drawn, state.target, planche.version]);
+function gamePayload(reason) { return { reason, drawn: state.drawn, target: state.target, at: state.gameAt || Date.now(), cards: minCards() }; }
+function sendGame(reason) {
+  if (!ON_SERVER || !planche.discord || !state.drawn.length || !cards().length) return false;
+  localStorage.setItem(SENT, gameKey());
+  const body = JSON.stringify(gamePayload(reason));
+  if (reason !== 'manual' && navigator.sendBeacon && navigator.sendBeacon('/api/report', new Blob([body], { type: 'text/plain' }))) return true;
+  fetch('/api/report', { method: 'POST', body, headers: { 'Content-Type': 'text/plain' }, keepalive: true })
+    .then(r => r.json()).then(j => reason === 'manual' && toast(j.ok ? 'Partie envoyée sur Discord ✓' : (j.error || 'Envoi impossible'), !j.ok)).catch(() => {});
+  return true;
+}
+function autoSend(reason = 'close') {
+  if (state.discordAuto && localStorage.getItem(SENT) !== gameKey()) sendGame(reason);
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') { autoSend(); if (micOn) { try { rec.stop(); } catch {} } }
+  else { keepAwake(); syncPlanche(); if (micOn) { try { rec.start(); } catch {} } }
+});
+window.addEventListener('pagehide', () => autoSend());
+
+/* ---------- Lien de reprise (depuis Discord) ---------- */
+async function decodeLink(s) {
+  const bin = Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+  const stream = new Blob([bin]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+  return JSON.parse(await new Response(stream).text());
+}
+async function checkRestoreLink() {
+  if (!location.hash.startsWith('#partie=')) return;
+  const code = location.hash.slice(8);
+  history.replaceState(null, '', location.pathname);
+  let p;
+  try { p = await decodeLink(code); } catch { return toast('Lien de partie invalide', true); }
+  const have = new Set(cards().map(c => c.id));
+  const sameCards = p.c.every(c => have.has(c[0]));
+  const when = new Date(p.at).toLocaleString('fr-FR', { dateStyle: 'full', timeStyle: 'short' });
+  const sh = openSheet(`
+    <div class="sheet-head"><h2>▶️ Reprendre une partie</h2></div>
+    <div class="sheet-body">
+      <p style="margin-top:0">Partie du <b>${esc(when)}</b><br>${LEVELS[p.t] || ''} · <b>${p.d.length}</b> numéros tirés · ${p.c.length} cartons</p>
+      <p class="hint">Derniers numéros : ${p.d.slice(-10).join(', ')}</p>
+      ${sameCards ? '' : '<p class="note">Ces cartons ne sont plus sur le site : ils seront remis pour tous les appareils (sans l’image du PDF).</p>'}
+      ${state.drawn.length ? '<p class="note">La partie en cours sur cet appareil sera rangée dans l’historique de la soirée.</p>' : ''}
+    </div>
+    <div class="sheet-foot"><button data-x>Annuler</button><button class="primary" data-act="go">Reprendre la partie</button></div>`, { width: 560 });
+  sh.querySelector('[data-act=go]').onclick = async () => {
+    try {
+      if (!sameCards) await saveCards(p.c.map(([id, name, rows]) => ({ id, name, rows })));
+      archiveGame();
+      state.drawn = p.d.slice(); state.target = p.t || 1; state.gameAt = p.at; save();
+      localStorage.setItem(SENT, gameKey());
+      sh.close(); render(null, true);
+      toast('Partie reprise exactement où elle en était ✓');
+    } catch (e) { toast(e.message, true); }
+  };
+}
+
+/* ---------- Soirée : historique + récap ---------- */
+function archiveGame() {
+  if (!state.drawn.length || !cards().length) return;
+  state.games.push({ at: state.gameAt || Date.now(), target: state.target, drawn: state.drawn.slice(), cards: minCards() });
+  if (state.games.length > 40) state.games.shift();
+}
+function replay(list, drawn) {
+  const D = new Set(), lv = new Map(), ev = [];
+  drawn.forEach((n, i) => {
+    D.add(n);
+    for (const c of list) {
+      const lines = cardStatus(c, D, 1).lines, prev = lv.get(c.id) || 0;
+      for (let l = prev + 1; l <= lines; l++) ev.push({ name: c.name, level: l, at: i + 1, n });
+      if (lines > prev) lv.set(c.id, lines);
+    }
+  });
+  return ev;
+}
+function openRecap() {
+  const games = [...state.games];
+  if (state.drawn.length && cards().length) games.push({ at: state.gameAt || Date.now(), target: state.target, drawn: state.drawn.slice(), cards: minCards(), current: true });
+  const total = games.reduce((a, g) => a + g.drawn.length, 0);
+  const allEv = games.map(g => replay(g.cards, g.drawn).filter(e => e.level <= g.target));
+  const wins = allEv.flat().length;
+  const freq = new Map(); games.forEach(g => g.drawn.forEach(n => freq.set(n, (freq.get(n) || 0) + 1)));
+  const top = [...freq].sort((a, b) => b[1] - a[1] || a[0] - b[0]).slice(0, 8);
+  const sh = openSheet(`
+    <div class="sheet-head"><h2>🏁 Récap de la soirée</h2></div>
+    <div class="sheet-body">
+      ${games.length ? `
+      <div class="kpis"><div><b>${games.length}</b>partie${games.length > 1 ? 's' : ''}</div><div><b>${total}</b>numéros tirés</div><div><b>${wins}</b>gain${wins > 1 ? 's' : ''} sur vos cartons</div></div>
+      ${games.map((g, i) => `<div class="rgame" style="--i:${i}"><h3>Partie ${i + 1} <span class="badge" style="background:var(--blue)">${LEVELS[g.target]}</span>${g.current ? '<span class="hint">en cours</span>' : ''}</h3>
+        <span class="hint">${new Date(g.at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })} · ${g.drawn.length} numéros</span>
+        ${allEv[i].length ? `<ul>${allEv[i].map(e => `<li><b>${esc(e.name)}</b> : ${LEVELS[e.level].toLowerCase()} au ${e.at}<sup>e</sup> numéro (le ${e.n})</li>`).join('')}</ul>` : '<div class="hint" style="margin-top:6px">Aucun gain sur vos cartons</div>'}
+        <div class="draw">${g.drawn.join(' · ')}</div></div>`).join('')}
+      <p class="hint">Numéros les plus sortis : ${top.map(([n, k]) => `<b>${n}</b> (${k}×)`).join(', ')}</p>`
+      : '<p class="hint">Aucune partie jouée pour l’instant.</p>'}
+    </div>
+    <div class="sheet-foot">
+      ${games.length ? `<button class="danger" data-act="end" style="margin-right:auto">Terminer la soirée</button>${planche.discord ? '<button data-act="send">Envoyer sur Discord</button>' : ''}` : ''}
+      <button class="primary" data-x>Fermer</button>
+    </div>`, { width: 720 });
+  const send = async () => {
+    try { await api('POST', '/api/recap', { games }); toast('Récap envoyé sur Discord ✓'); return true; }
+    catch (e) { toast(e.message, true); return false; }
+  };
+  sh.querySelector('.sheet-foot').addEventListener('click', async e => {
+    const a = e.target.dataset.act;
+    if (a === 'send') send();
+    if (a === 'end' && confirm('Terminer la soirée ?\n\nLe récap est envoyé sur Discord, puis l’historique et la partie en cours sont effacés (les cartons restent).')) {
+      if (planche.discord && !(await send())) return;
+      state.games = []; state.drawn = []; state.gameAt = 0; save(); localStorage.setItem(SENT, gameKey());
+      sh.close(); render();
+    }
+  });
+}
+$('recapBtn').onclick = openRecap;
+
+/* ---------- Écran toujours allumé pendant la partie ---------- */
+let wakeLock = null;
+async function keepAwake() {
+  try {
+    if (state.awake && !wakeLock && cards().length && 'wakeLock' in navigator && document.visibilityState === 'visible') {
+      wakeLock = await navigator.wakeLock.request('screen'); wakeLock.onrelease = () => wakeLock = null;
+    } else if (!state.awake && wakeLock) { wakeLock.release(); wakeLock = null; }
+  } catch {}
+}
+
+/* ---------- Réglages ---------- */
+let installPrompt = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installPrompt = e; });
+function openSettings() {
+  const iOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  const sh = openSheet(`
+    <div class="sheet-head"><h2>Réglages</h2></div>
+    <div class="sheet-body set">
+      <h4>Apparence et batterie</h4>
+      <div class="box">
+        <div class="seg" id="themeSeg"><button data-v="auto">Automatique</button><button data-v="light">Clair</button><button data-v="dark">Sombre</button></div>
+        <label class="switch"><input type="checkbox" id="sEco" ${state.eco ? 'checked' : ''}><span></span>Économie d’énergie (sans flou ni animations)</label>
+        <label class="switch"><input type="checkbox" id="sAwake" ${state.awake ? 'checked' : ''}><span></span>Garder l’écran allumé pendant la partie</label>
+      </div>
+      <h4>Discord</h4>
+      <div class="box">
+        ${planche.discord ? '<span>✓ Discord est configuré sur le serveur.</span>' : '<span class="note">Discord n’est pas configuré : ajoutez la variable DISCORD_WEBHOOK sur Render.</span>'}
+        <label class="switch"><input type="checkbox" id="sAuto" ${state.discordAuto ? 'checked' : ''}><span></span>Envoyer la partie (PDF + lien de reprise) quand je quitte l’appli</label>
+        <div class="row"><button id="sSend">Envoyer la partie maintenant</button></div>
+      </div>
+      <h4>Planche (partagée entre tous vos appareils)</h4>
+      <div class="box">
+        ${planche.storage === 'github' || !ON_SERVER ? '' : '<span class="note">Stockage temporaire : la planche sera effacée au redémarrage du serveur. Ajoutez GITHUB_TOKEN et DATA_REPO sur Render (voir le tuto).</span>'}
+        <div class="row">
+          <button id="sImport">📄 Importer un PDF</button>
+          <button id="sReview">🔍 Revoir la lecture</button>
+          <button id="sAdd">＋ Carton à la main</button>
+        </div>
+        <div class="row"><button id="sClear" class="danger">Retirer la planche de tous les appareils</button></div>
+      </div>
+      <h4>Application</h4>
+      <div class="box">
+        ${standalone ? '<span>✓ Loto Auto est installée sur cet appareil.</span>'
+          : installPrompt ? '<div class="row"><button class="primary" id="sInstall">Installer l’appli sur cet appareil</button></div>'
+          : iOS ? '<span>Sur iPad : touchez <b>Partager</b> puis <b>« Sur l’écran d’accueil »</b>.</span>'
+          : '<span class="hint">Dans Chrome : menu ⋮ puis « Installer l’application » (ou « Ajouter à l’écran d’accueil »).</span>'}
+      </div>
+    </div>
+    <div class="sheet-foot"><button class="primary" data-x>OK</button></div>`, { width: 640 });
+  const q = s => sh.querySelector(s);
+  setSeg(q('#themeSeg'), state.theme);
+  q('#themeSeg').onclick = e => { const b = e.target.closest('button'); if (b) { state.theme = b.dataset.v; save(); applyTheme(); setSeg(q('#themeSeg'), state.theme); } };
+  q('#sEco').onchange = e => { state.eco = e.target.checked; save(); applyTheme(); };
+  q('#sAwake').onchange = e => { state.awake = e.target.checked; save(); keepAwake(); };
+  q('#sAuto').onchange = e => { state.discordAuto = e.target.checked; save(); };
+  q('#sSend').onclick = () => {
+    if (!planche.discord) return toast('Discord n’est pas configuré sur le serveur', true);
+    if (!state.drawn.length) return toast('Aucun numéro tiré pour l’instant', true);
+    sendGame('manual');
+  };
+  q('#sImport').onclick = () => { sh.close(); pickFile(); };
+  q('#sReview').onclick = () => { if (!planche.pages.length) return toast('Aucun PDF importé', true); sh.close(); openVerify(true); };
+  q('#sAdd').onclick = () => { sh.close(); const list = cards().map(c => ({ ...c })); openEdit(list, -1, () => saveCards(list).catch(err => toast(err.message, true))); };
+  q('#sClear').onclick = async () => {
+    if (!confirm('Retirer la planche de TOUS les appareils ?')) return;
+    try { const p = await api('DELETE', '/api/planche'); setPlanche(p); archiveGame(); state.drawn = []; state.gameAt = 0; save(); render(); sh.close(); toast('Planche retirée'); }
+    catch (e) { toast(e.message, true); }
+  };
+  const ib = q('#sInstall'); if (ib) ib.onclick = async () => { installPrompt.prompt(); await installPrompt.userChoice; installPrompt = null; sh.close(); };
+}
+$('settingsBtn').onclick = openSettings;
+
+/* ---------- Rendu général ---------- */
+function setSeg(el, v) {
+  const btns = [...el.children], i = Math.max(0, btns.findIndex(b => b.dataset.v === String(v)));
+  el.style.setProperty('--n', btns.length); el.style.setProperty('--i', i);
+  btns.forEach((b, k) => b.classList.toggle('on', k === i));
+}
+
+function renderBoard(fresh) {
+  const D = drawnSet(), mine = new Set(cards().flatMap(c => c.rows.flat()));
+  const last = state.drawn[state.drawn.length - 1];
+  let h = '';
+  for (let d = 0; d < 10; d++) {
+    h += `<div class="dz">${d * 10}</div>`;
+    for (let u = 0; u < 10; u++) {
+      const n = d * 10 + u;
+      h += `<button data-n="${n}" class="${D.has(n) ? 'on' : ''} ${mine.size && !mine.has(n) ? 'none' : ''} ${n === last ? 'lastone' : ''} ${n === fresh ? 'pop' : ''} ${heard.has(n) ? 'heard' : ''}">${n}</button>`;
+    }
+  }
+  $('board').innerHTML = h;
+}
+
+function renderCards(fresh, enter) {
+  const D = drawnSet(), box = $('cards');
+  let list = cards().map((c, k) => ({ c, k, st: cardStatus(c, D) }));
+  $('nWin').textContent = list.filter(x => x.st.need === 0).length;
+  $('toolbar').style.display = cards().length ? '' : 'none';
+  if (!cards().length) {
+    box.innerHTML = `<div class="welcome" id="welcome"><span class="big">📄</span><h2>Importez vos cartons</h2><p>Touchez ici ou déposez le PDF de la planche.<br>Il sera ensuite sur tous vos appareils.</p><button class="primary">Choisir le PDF</button>
+      <div class="steps"><span><b>1</b>Importer le PDF</span><span><b>2</b>Choisir ses cartons</span><span><b>3</b>Toucher les numéros annoncés</span></div></div>`;
+    $('welcome').onclick = pickFile;
+    return;
+  }
+  if (state.onlyWin) list = list.filter(x => x.st.need === 0);
+  if (state.sort === 'close') list.sort((a, b) => a.st.need - b.st.need || b.st.lines - a.st.lines || a.k - b.k);
+  const prev = state.eco ? new Map() : new Map([...box.querySelectorAll('.card')].map(el => [el.dataset.id, el.getBoundingClientRect()]));
+  box.innerHTML = list.map(({ c, k, st }, i) => {
+    const win = st.need === 0;
+    const body = (state.view === 'pdf' && cropHTML(c, st, D, fresh)) || gridHTML(c, st, D, fresh);
+    return `<div class="card ${win ? 'win' : st.need === 1 && state.drawn.length ? 'one' : ''} ${enter ? 'enter' : ''}" style="--i:${i}" data-id="${c.id}" data-k="${k}">
+      <div class="chead"><span class="name">${esc(c.name)}</span>
+        ${st.lines ? `<span class="badge">${LEVELS[st.lines]}</span>` : ''}
+        ${win ? '' : `<span class="need ${st.need === 1 ? 'hot' : ''}">${st.need === 1 ? 'plus qu’un : ' + waitingFor(c, D).join(' ou ') : 'manque ' + st.need}</span>`}
+      </div>${body}
+      ${isOk(c) ? '' : `<div class="warn">⚠ ${c.rows.flat().length} numéros sur ${c.rows.length} ligne(s) — à vérifier</div>`}
+    </div>`;
+  }).join('') || '<div class="hint" style="padding:40px;text-align:center;grid-column:1/-1">Aucun carton gagnant pour l’instant.</div>';
+  if (!enter && prev.size) box.querySelectorAll('.card').forEach(el => {
+    const r0 = prev.get(el.dataset.id); if (!r0) return;
+    const r1 = el.getBoundingClientRect(), dx = r0.left - r1.left, dy = r0.top - r1.top;
+    if (dx || dy) el.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { duration: 550, easing: 'cubic-bezier(.34,1.3,.64,1)' });
+  });
+}
+
+function render(fresh = null, enter = false) {
+  renderBoard(fresh); renderCards(fresh, enter);
+  $('nCards').textContent = cards().length;
+  $('nDrawn').textContent = state.drawn.length;
+  const last = state.drawn[state.drawn.length - 1], ball = $('lastBall');
+  if (ball.textContent !== String(last ?? '–')) { ball.textContent = last ?? '–'; ball.classList.remove('bump'); void ball.offsetWidth; ball.classList.add('bump'); }
+  $('history').innerHTML = state.drawn.slice(-6, -1).reverse().map(n => `<span>${n}</span>`).join('');
+  setSeg($('targetSeg'), state.target); setSeg($('viewSeg'), state.view); setSeg($('sortSeg'), state.sort);
+  $('onlyWin').checked = state.onlyWin;
+  keepAwake();
+}
+
+/* ---------- Événements ---------- */
+$('board').onclick = e => { const b = e.target.closest('button'); if (b) toggle(+b.dataset.n); };
+$('quick').onkeydown = e => { if (e.key === 'Enter') { const v = e.target.value.trim(); if (v !== '') toggle(+v); e.target.value = ''; } };
+$('undo').onclick = () => { const n = state.drawn.pop(); save(); render(); if (n != null) hud(`<b>${n}</b> retiré`, () => toggle(n)); };
+$('newGame').onclick = () => {
+  if (!state.drawn.length) return;
+  if (confirm('Commencer une nouvelle partie ?\n(La partie actuelle est gardée pour le récap de la soirée.)')) {
+    autoSend('newgame'); archiveGame(); state.drawn = []; state.gameAt = 0; save(); render();
+  }
+};
+$('targetSeg').onclick = e => { const b = e.target.closest('button'); if (b) { state.target = +b.dataset.v; save(); render(); } };
+$('viewSeg').onclick = e => { const b = e.target.closest('button'); if (b) { state.view = b.dataset.v; save(); render(null, true); } };
+$('sortSeg').onclick = e => { const b = e.target.closest('button'); if (b) { state.sort = b.dataset.v; save(); render(); } };
+$('onlyWin').onchange = e => { state.onlyWin = e.target.checked; save(); render(null, true); };
+$('cards').addEventListener('click', e => { const card = e.target.closest('.card'); if (card) showDetail(+card.dataset.k); });
+
+let editCtx = null;
+function openEdit(list, k, after) {
+  editCtx = { list, k, after };
+  const c = k >= 0 ? list[k] : { name: 'Carton ' + (list.length + 1), rows: [] };
+  $('dlgTitle').textContent = k >= 0 ? 'Corriger le carton' : 'Nouveau carton';
+  $('dlgName').value = c.name;
+  $('dlgRows').value = c.rows.map(r => r.join(' ')).join('\n');
+  $('dlg').showModal();
+}
+$('dlg').onclose = () => {
+  if ($('dlg').returnValue !== 'ok' || !editCtx) return;
+  const { list, k, after } = editCtx;
+  const rows = $('dlgRows').value.split('\n').map(l => (l.match(/\d+/g) || []).map(Number).filter(n => n >= 0 && n <= 99)).filter(r => r.length).map(r => r.sort((a, b) => a - b));
+  const name = $('dlgName').value.trim() || 'Carton';
+  if (k >= 0) Object.assign(list[k], { name, rows }); else list.push({ id: uid(), name, rows });
+  after && after();
+};
+document.addEventListener('keydown', e => {
+  if (e.target.matches('input,textarea,select') || document.querySelector('.sheet-bg') || $('dlg').open) return;
+  if (/^\d$/.test(e.key)) $('quick').focus();
+});
+
+/* ---------- Démarrage ---------- */
+applyTheme();
+(async () => {
+  const t0 = performance.now();
+  render(null, true);
+  await syncPlanche();
+  await new Promise(r => setTimeout(r, Math.max(0, (state.eco ? 300 : 1000) - (performance.now() - t0))));
+  $('splash').classList.add('hide');
+  setTimeout(() => $('splash').remove(), 700);
+  checkRestoreLink();
+})();
+if ('serviceWorker' in navigator && ON_SERVER) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>

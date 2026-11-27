@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: lotoauto
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/planche
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: DISCORD_WEBHOOK
+        sync: false
+      - key: GITHUB_TOKEN
+        sync: false
+      - key: DATA_REPO
+        value: Nath140610/LotoAuto-data
