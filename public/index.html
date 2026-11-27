@@ -237,6 +237,26 @@
   #hud.mic{background:rgba(255,149,0,.95)}
   #hud.mic button{background:#fff;color:#b45f00}
 
+  .miclive{display:flex;align-items:center;gap:10px;margin-top:12px;padding:9px 14px;border-radius:14px;background:rgba(255,59,48,.1);font-size:14px;color:var(--muted);min-height:40px;overflow:hidden}
+  .miclive span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-style:italic}
+  .miclive.final span{color:var(--ink);font-style:normal;font-weight:600}
+  .miclive .dot{flex:none;width:10px;height:10px;border-radius:50%;background:var(--red);animation:micPulse 1.4s infinite;box-shadow:0 0 0 0 rgba(255,59,48,.6)}
+
+  /* ---------- batterie ---------- */
+  .batt{display:flex;align-items:center;gap:7px;padding:7px 12px;border-radius:99px;background:var(--chip);font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--ink);transition:background .4s}
+  .batt[hidden]{display:none}
+  .bicon{position:relative;width:27px;height:14px;border:1.6px solid currentColor;border-radius:4px;padding:1.5px;opacity:.85}
+  .bicon::after{content:"";position:absolute;right:-4.5px;top:3.5px;width:2.5px;height:5px;border-radius:0 2px 2px 0;background:currentColor}
+  .bicon i{display:block;height:100%;width:50%;border-radius:2px;background:var(--green);transition:width .8s var(--out),background .4s}
+  .batt.mid .bicon i{background:var(--orange)}
+  .batt.low .bicon i{background:var(--red)}
+  .batt.low{background:rgba(255,59,48,.14);color:var(--red)}
+  .batt .bolt{display:none;color:var(--green)}
+  .batt.charging .bolt{display:inline;animation:bolt 1.6s ease-in-out infinite}
+  .batt.charging .bicon i{background:var(--green)}
+  @keyframes bolt{50%{opacity:.35;transform:scale(.85)}}
+  @media (max-width:820px){.batt #bpct{display:none}}
+
   /* ---------- récap ---------- */
   .rgame{background:var(--bg);border-radius:16px;padding:14px 16px;margin-bottom:12px;animation:fadeUp .5s var(--out) both;animation-delay:calc(var(--i)*70ms)}
   .rgame h3{margin:0 0 6px;font-size:16px;display:flex;gap:8px;align-items:center}
@@ -265,6 +285,7 @@
   <div class="stat"><b id="nDrawn">0</b>tirés</div>
   <div class="stat win"><b id="nWin">0</b>gagnants</div>
   <div class="last"><div class="history" id="history"></div><div class="ball" id="lastBall">–</div></div>
+  <div class="batt" id="batt" hidden title="Batterie"><span class="bicon"><i id="bfill"></i></span><span id="bpct">–</span><span class="bolt" id="bbolt">⚡</span></div>
   <div class="hbtns">
     <button class="icon" id="micBtn" title="Écoute au micro">🎤</button>
     <button class="icon" id="importBtn" title="Importer un PDF">📄</button>
@@ -281,6 +302,7 @@
         <div class="seg" id="targetSeg" style="flex:1"><button data-v="1">Quine</button><button data-v="2">Double</button><button data-v="3">Carton plein</button></div>
         <input type="number" id="quick" min="0" max="99" inputmode="numeric" placeholder="N°" title="Tapez un numéro puis Entrée">
       </div>
+      <div class="miclive" id="micLive" hidden><b class="dot"></b><span>J’écoute…</span></div>
       <div class="board" id="board"></div>
       <div class="actions">
         <button id="undo">↶ Annuler</button>
@@ -379,9 +401,28 @@ function applyTheme() {
 }
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
 $('themeBtn').onclick = () => { state.theme = isDark() ? 'light' : 'dark'; save(); applyTheme(); };
+/* indicateur de batterie (Chrome / Android ; Safari sur iPad ne donne pas cette information) */
+const fmtTime = s => { const m = Math.round(s / 60); return m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}` : `${m} min`; };
 if (navigator.getBattery) navigator.getBattery().then(b => {
-  const check = () => { if (b.level <= .2 && !b.charging && !state.eco) { state.eco = true; save(); applyTheme(); toast('Batterie faible : mode économie activé'); } };
-  b.addEventListener('levelchange', check); b.addEventListener('chargingchange', check); check();
+  const show = () => {
+    const pct = Math.round(b.level * 100), el = $('batt');
+    el.hidden = false;
+    $('bpct').textContent = pct + ' %';
+    $('bfill').style.width = Math.max(4, pct) + '%';
+    el.classList.toggle('charging', b.charging);
+    el.classList.toggle('low', !b.charging && pct <= 20);
+    el.classList.toggle('mid', !b.charging && pct > 20 && pct <= 40);
+    el.title = b.charging
+      ? `En charge · ${pct} %` + (isFinite(b.chargingTime) && b.chargingTime > 0 ? ` · pleine dans ${fmtTime(b.chargingTime)}` : pct >= 100 ? ' · chargée' : '')
+      : `Sur batterie · ${pct} %` + (isFinite(b.dischargingTime) ? ` · environ ${fmtTime(b.dischargingTime)} restantes` : '');
+    if (pct <= 20 && !b.charging && !state.eco) { state.eco = true; save(); applyTheme(); toast('Batterie faible : mode économie activé'); }
+  };
+  const announce = () => { show(); toast(b.charging ? '⚡ Tablette en charge' : '🔋 Tablette débranchée'); };
+  b.addEventListener('levelchange', show);
+  b.addEventListener('chargingchange', announce);
+  b.addEventListener('chargingtimechange', show);
+  b.addEventListener('dischargingtimechange', show);
+  show();
 }).catch(() => {});
 
 /* ---------- Chargement ---------- */
@@ -604,24 +645,57 @@ function confetti() {
 /* ---------- Micro : le numéro entendu s'allume, vous touchez pour cocher ---------- */
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const WORDS = { zero: 0, un: 1, une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6, sept: 7, huit: 8, neuf: 9, dix: 10, onze: 11, douze: 12, treize: 13, quatorze: 14, quinze: 15, seize: 16, vingt: 20, vingts: 20, trente: 30, quarante: 40, cinquante: 50, soixante: 60, septante: 70, huitante: 80, octante: 80, nonante: 90 };
+// mots souvent mal compris par la reconnaissance vocale
+const SOUNDS = { dis: 'dix', diss: 'dix', disse: 'dix', cis: 'six', sis: 'six', scie: 'six', saint: 'cinq', sein: 'cinq', cinque: 'cinq', sank: 'cinq', cette: 'sept', set: 'sept', sete: 'sept', seth: 'sept', vin: 'vingt', vins: 'vingt', vain: 'vingt', vint: 'vingt', trante: 'trente', neuve: 'neuf', once: 'onze', douse: 'douze', dousse: 'douze', seiz: 'seize', katre: 'quatre', catre: 'quatre', quatres: 'quatre', huite: 'huit', uit: 'huit' };
+// mots ambigus : comptés comme nombres seulement s'ils touchent un autre nombre
+const MAYBE = { si: 'six', de: 'deux', deu: 'deux', cest: 'sept', toi: 'trois', oui: 'huit', hein: 'un' };
+const isNumTok = w => /^\d+$/.test(w) || w in WORDS || w in SOUNDS;
+const plain = t => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 function numbersIn(text) {
-  const toks = text.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').split(/[^a-z0-9]+/).filter(Boolean);
+  let toks = plain(text).replace(/c['’ ]est/g, 'cest').split(/[^a-z0-9]+/).filter(Boolean);
+  toks = toks.map((w, i) => SOUNDS[w] || (MAYBE[w] && (isNumTok(toks[i - 1] || '') || isNumTok(toks[i + 1] || '')) ? MAYBE[w] : w));
   const out = []; let cur = null, prev = null;
   const flush = () => { if (cur != null) out.push(cur); cur = null; };
   for (const w of toks) {
-    if (/^\d+$/.test(w)) { flush(); out.push(+w); prev = null; continue; }
+    if (/^\d+$/.test(w)) { flush(); if (w.length <= 2) out.push(+w); prev = null; continue; }
     if (w === 'et' && cur != null) continue;
     if (w in WORDS) {
       const v = WORDS[w];
-      if (v === 20 && cur === 4 && prev === 'quatre') cur = 80;           // quatre-vingt
-      else if (cur != null && cur >= 10 && cur % 10 === 0 && v < 20) cur += v; // vingt-deux, soixante-dix-sept, dix-huit
+      if (v === 20 && cur === 4 && prev === 'quatre') cur = 80;                 // quatre-vingt
+      else if (cur != null && cur >= 10 && cur % 10 === 0 && v < 20) cur += v;   // vingt-deux, soixante-dix-sept, dix-huit
       else { flush(); cur = v; }
       prev = w;
     } else { flush(); prev = null; }
   }
   flush();
-  return out;
+  // l'annonceur confirme souvent chiffre par chiffre : « 42… 4 et 2 » -> 42
+  const res = [];
+  for (let i = 0; i < out.length; i++) {
+    const n = out[i], a = out[i + 1], b = out[i + 2];
+    res.push(n);
+    if (n >= 10 && a === Math.floor(n / 10) && b === n % 10) i += 2;
+    else if (n >= 10 && a === Math.floor(n / 10) && b === undefined) i += 1; // confirmation coupée
+  }
+  const uniq = res.filter((n, i) => n !== res[i - 1]); // « le 7… le 7 » = 7
+  if (uniq.length === 2 && uniq[0] >= 1 && uniq[0] < 10 && uniq[1] < 10 && uniq[0] * 10 + uniq[1] <= 90) return [uniq[0] * 10 + uniq[1]]; // « 4 2 » seul = 42
+  return uniq;
 }
+// le nombre peut-il encore continuer ? (« quarante » -> « quarante-deux »)
+const mayGrow = (text, n) => /(?:^|\s)(dix|vingts?|trente|quarante|cinquante|soixante|septante|quatre|octante|huitante|nonante|et)\s*$/.test(plain(text).trim()) || (n < 10 && /\d\s*$/.test(text.trim()) === false);
+function pickNumbers(result) {
+  const mine = new Set(cards().flatMap(c => c.rows.flat())), D = drawnSet();
+  let best = null;
+  for (let a = 0; a < result.length; a++) {
+    const txt = result[a].transcript;
+    const ns = numbersIn(txt).filter(n => n >= 1 && n <= 90);
+    if (!ns.length) continue;
+    const n = ns[ns.length - 1];
+    const score = (mine.has(n) ? 2 : 0) + (D.has(n) ? 0 : 1) + (a === 0 ? 1.5 : 0) + (result[a].confidence || 0);
+    if (!best || score > best.score) best = { score, ns, txt };
+  }
+  return best;
+}
+
 const heard = new Map(); // numéro -> minuteur
 function clearHeard(n) {
   if (!heard.has(n)) return;
@@ -638,29 +712,53 @@ function onHeard(n) {
   const done = drawnSet().has(n);
   hud(`🎤 J’ai entendu <b>${n}</b>${done ? ' (déjà coché)' : ''}`, done ? null : () => toggle(n), done ? 'OK' : 'Cocher', 'mic', 6000);
 }
-let rec = null, micOn = false;
-function updateMic() { $('micBtn').classList.toggle('live', micOn); $('micBtn').title = micOn ? 'Micro actif — toucher pour couper' : 'Écoute au micro'; }
+function micLive(text, final) {
+  const el = $('micLive');
+  el.hidden = !micOn;
+  if (text != null) { el.querySelector('span').textContent = text || 'J’écoute…'; el.classList.toggle('final', !!final); }
+}
+
+let rec = null, micOn = false, micWatch = null, lastActivity = 0, netWarned = false;
+const shown = new Map(); // n° de résultat -> numéros déjà allumés pour ce résultat
+function updateMic() { $('micBtn').classList.toggle('live', micOn); $('micBtn').title = micOn ? 'Micro actif — toucher pour couper' : 'Écoute au micro'; micLive(micOn ? '' : null); }
 function startMic() {
   if (!SR) return toast('La reconnaissance vocale n’est pas disponible sur ce navigateur (utilisez Chrome ou Safari)', true);
   rec = new SR();
-  rec.lang = 'fr-FR'; rec.continuous = true; rec.interimResults = false; rec.maxAlternatives = 3;
+  rec.lang = 'fr-FR'; rec.continuous = true; rec.interimResults = true; rec.maxAlternatives = 5;
+  rec.onstart = () => { lastActivity = Date.now(); };
   rec.onresult = e => {
+    lastActivity = Date.now();
     for (let i = e.resultIndex; i < e.results.length; i++) {
-      if (!e.results[i].isFinal) continue;
-      for (const alt of e.results[i]) {
-        const ns = numbersIn(alt.transcript).filter(n => n >= 1 && n <= 90);
-        if (ns.length) { onHeard(ns[ns.length - 1]); break; }
+      const r = e.results[i], best = pickNumbers(r);
+      micLive(r[0].transcript.trim(), r.isFinal);
+      if (!best) continue;
+      const already = shown.get(i) || [];
+      const n = best.ns[best.ns.length - 1];
+      if (!r.isFinal) {
+        // pendant qu'on parle : on allume dès que le nombre est complet
+        if (!mayGrow(best.txt, n) && !already.includes(n)) { already.forEach(clearHeard); shown.set(i, [n]); onHeard(n); }
+      } else {
+        // résultat définitif : corrige si besoin, et allume aussi un 2e numéro annoncé dans la même phrase
+        const fin = best.ns.slice(-2);
+        already.filter(k => !fin.includes(k)).forEach(clearHeard);
+        fin.filter(k => !already.includes(k)).forEach(onHeard);
+        shown.delete(i);
       }
     }
   };
   rec.onerror = e => {
-    if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { micOn = false; updateMic(); toast('Autorisez le micro pour ce site', true); }
+    if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { micOn = false; updateMic(); toast('Autorisez le micro pour ce site (icône à gauche de l’adresse)', true); }
+    else if (e.error === 'audio-capture') { micOn = false; updateMic(); toast('Aucun micro détecté', true); }
+    else if (e.error === 'network' && !netWarned) { netWarned = true; toast('La reconnaissance vocale a besoin d’internet', true); }
   };
-  rec.onend = () => { if (micOn) setTimeout(() => { try { rec.start(); } catch {} }, 300); };
-  micOn = true; updateMic();
-  try { rec.start(); toast('Micro activé : dites ou écoutez les numéros'); } catch {}
+  rec.onend = () => { shown.clear(); if (micOn) setTimeout(() => { try { rec.start(); } catch {} }, 250); };
+  micOn = true; netWarned = false; updateMic();
+  try { rec.start(); toast('Micro activé : le numéro entendu clignote, touchez-le pour le cocher'); } catch {}
+  // si l'écoute se fige (ça arrive sur certaines tablettes), on la relance
+  clearInterval(micWatch);
+  micWatch = setInterval(() => { if (micOn && Date.now() - lastActivity > 45000) { lastActivity = Date.now(); try { rec.abort(); } catch {} } }, 15000);
 }
-function stopMic() { micOn = false; updateMic(); try { rec && rec.stop(); } catch {} }
+function stopMic() { micOn = false; clearInterval(micWatch); updateMic(); try { rec && rec.abort(); } catch {} }
 $('micBtn').onclick = () => micOn ? stopMic() : startMic();
 
 /* ---------- Rendu d'un carton ---------- */
