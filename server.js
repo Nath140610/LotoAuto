@@ -40,6 +40,10 @@ let storageError = null;
 const publicPlanche = () => ({ ...planche, storage: store.kind, storageError, discord: !!WEBHOOK });
 
 app.get('/api/planche', (req, res) => { res.set('Cache-Control', 'no-store'); res.json(publicPlanche()); });
+app.get('/api/diag', async (req, res) => {
+  try { const d = await store.diag(); storageError = d.probleme || null; res.set('Cache-Control', 'no-store'); res.json(d); }
+  catch (e) { res.status(500).json({ erreur: e.message }); }
+});
 
 let reading = Promise.resolve();
 app.post('/api/read', express.raw({ type: () => true, limit: '40mb' }), (req, res) => {
