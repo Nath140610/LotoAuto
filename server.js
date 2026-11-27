@@ -36,7 +36,8 @@ const cleanCard = c => ({
   rows: (Array.isArray(c.rows) ? c.rows : []).slice(0, 3).map(r => (Array.isArray(r) ? r : []).map(Number).filter(n => Number.isInteger(n) && n >= 0 && n <= 99).slice(0, 9)),
   ...(c.page ? { page: String(c.page), box: (c.box || []).map(Number).slice(0, 4), pts: (c.pts || []).slice(0, 30).map(p => ({ n: +p.n, x: +p.x, y: +p.y, w: +p.w, h: +p.h })) } : {})
 });
-const publicPlanche = () => ({ ...planche, storage: store.kind, discord: !!WEBHOOK });
+let storageError = null;
+const publicPlanche = () => ({ ...planche, storage: store.kind, storageError, discord: !!WEBHOOK });
 
 app.get('/api/planche', (req, res) => { res.set('Cache-Control', 'no-store'); res.json(publicPlanche()); });
 
@@ -169,6 +170,8 @@ app.use(express.static(path.join(__dirname, 'public'), {
 }));
 
 (async () => {
+  storageError = await store.check().catch(e => 'GitHub injoignable : ' + e.message);
+  if (storageError) console.error('STOCKAGE :', storageError);
   try { const b = await store.get('state.json'); if (b) planche = { ...planche, ...JSON.parse(b) }; }
   catch (e) { console.error('Chargement de la planche impossible :', e.message); }
   app.listen(PORT, () => console.log(`Loto Auto sur http://localhost:${PORT} · stockage : ${store.kind} · Discord : ${WEBHOOK ? 'oui' : 'non'} · ${planche.cards.length} cartons`));

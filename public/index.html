@@ -868,6 +868,7 @@ function openSettings() {
       </div>
       <h4>Planche (partagée entre tous vos appareils)</h4>
       <div class="box">
+        ${planche.storageError ? `<span class="note">⚠ Stockage GitHub : ${esc(planche.storageError)}</span>` : ''}
         ${planche.storage === 'github' || !ON_SERVER ? '' : '<span class="note">Stockage temporaire : la planche sera effacée au redémarrage du serveur. Ajoutez GITHUB_TOKEN et DATA_REPO sur Render (voir le tuto).</span>'}
         <div class="row">
           <button id="sImport">📄 Importer un PDF</button>
